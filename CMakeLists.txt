@@ -425,6 +425,13 @@ else()
 endif()
 endif()  # SUITE_X11
 
-suite_hide_symbols(comp_suite)
-suite_hide_symbols(comp_suite_lv2)
-suite_hide_symbols(comp_suite_lv2_ui)
+# The LV2 targets are X11-only; asking for them on macOS is a configure error.
+if(TARGET comp_suite)
+  suite_hide_symbols(comp_suite)
+endif()
+if(TARGET comp_suite_lv2)
+  suite_hide_symbols(comp_suite_lv2)
+endif()
+if(TARGET comp_suite_lv2_ui)
+  suite_hide_symbols(comp_suite_lv2_ui)
+endif()
