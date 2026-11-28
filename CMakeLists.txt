@@ -293,8 +293,12 @@ target_include_directories(comp_peer_insert_test PRIVATE
 target_link_libraries(comp_peer_insert_test PRIVATE ${CMAKE_DL_LIBS})
 target_compile_features(comp_peer_insert_test PRIVATE cxx_std_17)
 add_dependencies(comp_peer_insert_test comp_suite_bundle)
-add_test(NAME comp_peer_insert
-  COMMAND comp_peer_insert_test "${CMAKE_BINARY_DIR}/clap/CompSuite.clap")
+# The peer bus is a Linux shared-memory feature; on macOS the client is a
+# no-op, so the test has nothing to map.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_test(NAME comp_peer_insert
+    COMMAND comp_peer_insert_test "${CMAKE_BINARY_DIR}/clap/CompSuite.clap")
+endif()
 if(XVFB_RUN)
   add_test(NAME comp_clap_host
     COMMAND "${XVFB_RUN}" -a -s "-screen 0 1600x1000x24"
