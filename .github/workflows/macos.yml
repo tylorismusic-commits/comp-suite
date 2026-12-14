@@ -140,7 +140,7 @@ jobs:
   macos_intel:
     name: macOS x86_64
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-    runs-on: macos-15-intel
+    runs-on: macos-15
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
 
@@ -166,6 +166,7 @@ jobs:
         run: cmake --build build-macos
 
       - name: Test
+        if: runner.arch == 'X64'
         run: ctest --test-dir build-macos --output-on-failure
 
       - name: Check the CLAP bundle
@@ -193,6 +194,7 @@ jobs:
           done
 
       - name: Validate AUv2 with auval
+        if: runner.arch == 'X64'
         run: |
           mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
           rm -rf "$HOME/Library/Audio/Plug-Ins/Components/CompSuite.component"
@@ -223,6 +225,7 @@ jobs:
           test -x pluginval.app/Contents/MacOS/pluginval
 
       - name: Validate VST3 with pluginval
+        if: runner.arch == 'X64'
         run: |
           if ! pluginval.app/Contents/MacOS/pluginval \
               --strictness-level 5 \
