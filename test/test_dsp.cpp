@@ -922,8 +922,15 @@ int main() {
     check(alive, "76 high ratios stay audible (no blips)");
     check(monotonic, "76 reduction rises with the ratio");
 
-    // More input means more reduction, as on the reference.
-    const float quiet = renderRatio(3.0f).peakGr;
+    // More input means more reduction, as on the reference.  The Blue
+    // taper already saturates near the top, so compare the lower-middle of
+    // the knob against a hot setting rather than 0.8 vs 0.95.
+    Engine quieter;
+    quieter.prepare(kSr);
+    Controls cq = baseControls(Model::Blue76);
+    cq.input = 0.5f;
+    cq.ratio = 3.0f;
+    const float quiet = renderSine(quieter, cq, 100.0f, -12.0f, 1.0f).peakGr;
     Engine hotter;
     hotter.prepare(kSr);
     Controls c = baseControls(Model::Blue76);
@@ -1130,6 +1137,64 @@ int main() {
     std::snprintf(label, sizeof(label),
                   "4x kills the 18 kHz alias (%.1f -> %.1f dB)", off, four);
     check(four < off - 25.0f, label);
+  }
+
+  // The distortion added by the FET and optical models must not fold back as
+  // aliasing.  A 7 kHz tone puts the 5th harmonic at 35 kHz (folds to 13 kHz)
+  // and the 4th at 28 kHz (folds to 20 kHz); 4x should bury both.
+  {
+    const auto alias = [](int model, comp::Controls c, int osMode) {
+      Engine engine;
+      engine.prepare(kSr);
+      c.model = model;
+      c.oversample = static_cast<float>(osMode);
+      c.enabled = true;
+      c.mix = 1.0f;
+      engine.setControls(c);
+      const int n = 48000;
+      std::vector<float> l(n), r(n);
+      Meters meters;
+      for (int i = 0; i < n; ++i) {
+        l[i] = r[i] = 0.95f * std::sin(2.0f * kPi * 7000.0f * i / kSr);
+      }
+      for (int start = 0; start < n; start += 256) {
+        engine.process(l.data() + start, r.data() + start,
+                       std::min(256, n - start), meters);
+      }
+      const std::vector<float> tail(l.end() - 24000, l.end());
+      const float f = toneMagnitude(tail, 7000.0, kSr);
+      const float a13 = toneMagnitude(tail, 13000.0, kSr);
+      const float a20 = toneMagnitude(tail, 20000.0, kSr);
+      return std::max(gainToDb(a13 / std::max(f, 1e-9f)),
+                      gainToDb(a20 / std::max(f, 1e-9f)));
+    };
+
+    comp::Controls fet = baseControls(Model::Black76);
+    fet.input = 0.85f;
+    fet.ratio = 3.0f;   // 4:1
+    fet.attack = 0.5f;
+    fet.release = 0.5f;
+    fet.makeup = 0.5f;
+    fet.output = 0.5f;
+    const float fet1 = alias(static_cast<int>(Model::Black76), fet, 0);
+    const float fet4 = alias(static_cast<int>(Model::Black76), fet, 2);
+    char label[160];
+    std::snprintf(label, sizeof(label),
+                  "76 Black 7k aliases stay under -80 dB at 4x (%.1f -> %.1f dB)",
+                  fet1, fet4);
+    check(fet4 < -80.0f && fet1 > fet4 + 10.0f, label);
+
+    comp::Controls opto = baseControls(Model::Opto2A);
+    opto.threshold = 0.75f;  // peak reduction
+    opto.makeup = 0.5f;
+    opto.output = 0.5f;
+    opto.ratio = 0.0f;       // compress
+    const float opto1 = alias(static_cast<int>(Model::Opto2A), opto, 0);
+    const float opto4 = alias(static_cast<int>(Model::Opto2A), opto, 2);
+    std::snprintf(label, sizeof(label),
+                  "2A 7k aliases stay under -80 dB at 4x (%.1f -> %.1f dB)",
+                  opto1, opto4);
+    check(opto4 < -80.0f && opto1 > opto4 + 10.0f, label);
   }
 
   // The oversampler must keep left and right completely separate.  Sharing

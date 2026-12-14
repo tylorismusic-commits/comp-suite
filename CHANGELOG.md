@@ -22,6 +22,41 @@
 - 2A limiter and global stereo-mode pill legends use red for legibility on the
   light faceplate.
 
+## 1.4.0 — 2026-12-14
+
+### Changed
+
+- **Hardware-style faceplates across all ten models** — per-model knobs,
+  toggles, buttons, faceplate textures, screws, tabs, LEDs and meter frames,
+  with spacing fixes for the dividers, 2A pinstripes, Molot/VCA boxes and
+  the Clean transfer curve.
+- **76Blue retuned against RELIC RF-76 Rev A** — measured input-knob taper,
+  corrected 1–7 attack/release direction (7 fastest), a positive ALL-buttons
+  static slope, and an even-harmonic FET colour ceiling around −41 dB THD.
+- **76Black and 2A harmonic balance matched references** — Black is now
+  odd-order FET dominant like UADx 1176 Black; 2A keeps its even-order tube
+  colour tuned against UADx LA-2A.
+- **3A retuned against RELIC RF-3A** — clean through the first quarter of
+  Peak Reduction, ~10 dB reduction at noon, deeper Limit mode, slower attack,
+  reduction-dependent release, and 3rd-harmonic-free valve colour matching the
+  reference's −65 dB THD plateau.
+- **Xpress retuned against RELIC RF-DISS** — measured input taper, lower
+  threshold for matching gain reduction, ratio bank 1:1, 2, 3, 4, 6, 10, 20,
+  MAX, a gentle clean-path odd harmonic floor, and reworked level-preserving
+  Dist 2 (even plateau) and Dist 3 (mixed even/odd) modes.
+- Model level trims recalibrated so all ten models remain level-matched at
+  noon.
+- Aliasing regression tests added for the FET and optical 7 kHz tones; 4×
+  oversampling keeps the added harmonics below −97 dB at 13 kHz.
+
+### Added
+
+- Publishes the insert short name (`COMP`) for Suite Control.
+- Peer protocol v5: per-label enum values and up to 128 parameters; Linux
+  Suite insert registration for Suite Control.
+- Molot hides the global M/S pill (it has its own Stereo knob); the two
+  controls mirror each other. 2A limiter and stereo-mode pill legends use red.
+
 ## 1.3.0 — 2026-11-19
 
 ### Added

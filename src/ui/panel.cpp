@@ -611,7 +611,7 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
   switch (model) {
     case kBlue76:
     case kBlack76: {
-      knob(P_INPUT, 120, 520, 28, "INPUT", sc(kScaleInput76), true);
+      knob(P_INPUT, 140, 520, 28, "INPUT", sc(kScaleInput76), true);
       knob(P_ATTACK, 320, 552, 30, "ATTACK", sc(kScaleStep7));
       knob(P_RELEASE, 480, 552, 30, "RELEASE", sc(kScaleStep7));
       // Ratio bank: 20, 12, 8, 4 and ALL, top to bottom.
@@ -640,10 +640,10 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
       break;
     }
     case kXpress: {
-      knob(P_INPUT, 112, 520, 28, "INPUT", sc(kScaleInputXp), true);
-      static const char* kRatioText[] = {"1.5:1", "2:1", "3:1", "4:1",
-                                         "6:1", "8:1", "12:1", "20:1", "NUKE"};
-      for (int i = 0; i < 9; ++i) {
+      knob(P_INPUT, 140, 520, 28, "INPUT", sc(kScaleInputXp), true);
+      static const char* kRatioText[] = {"1:1", "2:1", "3:1", "4:1",
+                                         "6:1", "10:1", "20:1", "MAX"};
+      for (int i = 0; i < 8; ++i) {
         const int col = i % 3;
         const int row = i / 3;
         button(P_RATIO, 336 + col * 54, 366 + row * 26, 50, 22,
@@ -671,9 +671,9 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
       knob(P_AIR, 560, 424, 30, "AIR", {});
       knob(P_SAT_DRIVE, 700, 424, 30, "SATURATION", {});
       knob(P_DRUM_TYPE, 800, 420, 24, "DRUM TYPE", sc(kScaleDrumType), false,
-           0, 1.56);
+           0, 1.66);
       knob(P_SAT_TYPE, 620, 552, 26, "SAT TYPE", sc(kScaleSatType));
-      knob(P_INPUT, 120, 520, 26, "INPUT", sc(kScaleInput18), true);
+      knob(P_INPUT, 140, 520, 26, "INPUT", sc(kScaleInput18), true);
       knob(P_MIX, 796, 508, 25, "MIX", sc(kScaleMix), true);
       knob(P_OUTPUT, 912, 500, 27, "OUTPUT", sc(kScaleOutputGeneric));
       toggle(P_EASY_MODE, 320, 515, 1.0, "LIFT", "SQUISH");
@@ -691,7 +691,7 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
       knob(P_KNEE, 700, 424, 26, "KNEE", {});
       knob(P_ATTACK, 320, 552, 30, "ATTACK", sc(kScaleAttackRed));
       knob(P_RELEASE, 480, 552, 30, "RELEASE", sc(kScaleReleaseRed));
-      knob(P_INPUT, 120, 520, 26, "INPUT GAIN", sc(kScaleInput18), true);
+      knob(P_INPUT, 140, 520, 26, "INPUT GAIN", sc(kScaleInput18), true);
       knob(P_OUTPUT, 912, 500, 27, "OUTPUT", sc(kScaleOutputGeneric));
       toggle(P_VCA_AUTO, 700, 520, 1.0, "AUTO", "MAN");
       if (state.rightPage == 0) {
@@ -706,7 +706,7 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
       knob(P_KNEE, 700, 424, 26, "KNEE", {});
       knob(P_ATTACK, 320, 552, 30, "ATTACK", sc(kScaleAttackMolot));
       knob(P_RELEASE, 480, 552, 30, "RELEASE", sc(kScaleReleaseMolot));
-      knob(P_INPUT, 120, 520, 26, "INPUT", sc(kScaleOutputGeneric), true);
+      knob(P_INPUT, 140, 520, 26, "INPUT", sc(kScaleOutputGeneric), true);
       knob(P_SAT_DRIVE, 700, 520, 24, "SAT DRIVE", {});
       knob(P_MIX, 796, 508, 25, "DRY / WET", sc(kScaleMix), true);
       if (state.rightPage == 0) {
@@ -726,7 +726,7 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
       knob(P_KNEE, 700, 424, 26, "KNEE", {});
       knob(P_ATTACK, 320, 552, 30, "ATTACK", sc(kScaleAttackClean));
       knob(P_RELEASE, 480, 552, 30, "RELEASE", sc(kScaleReleaseClean));
-      knob(P_INPUT, 120, 520, 26, "INPUT", sc(kScale30), true);
+      knob(P_INPUT, 140, 520, 26, "INPUT", sc(kScale30), true);
       if (state.rightPage == 0) {
         knob(P_SC_HPF, 888, 260, 34, "SIDE CHAIN HPF", sc(kScaleHpf));
       } else {
@@ -1747,6 +1747,26 @@ void Panel::drawBody(cairo_t* cr, int model) const {
   cairo_fill(cr);
   cairo_pattern_destroy(pat);
 
+  // Horizontal brushed-metal striations on metal faceplates (76Blue, Red, Easy,
+  // VCA, Clean), plus the grain tile over every unit.
+  if (model == kBlue76 || model == kRed || model == kEasy || model == kVca ||
+      model == kClean) {
+    cairo_save(cr);
+    roundRect(cr, 17, 123, 1006, 480, 5);
+    cairo_clip(cr);
+    cairo_set_line_width(cr, 1.0);
+    const double alpha = (model == kRed || model == kEasy) ? 0.035 : 0.024;
+    for (int y = 124; y < 602; y += 2) {
+      const bool light = ((y * 7) & 3) == 0;
+      cairo_set_source_rgba(cr, light ? 1.0 : 0.0, light ? 1.0 : 0.0,
+                            light ? 1.0 : 0.0, alpha);
+      cairo_move_to(cr, 17, y + 0.5);
+      cairo_line_to(cr, 1023, y + 0.5);
+      cairo_stroke(cr);
+    }
+    cairo_restore(cr);
+  }
+
   // Grain: tile the noise across the faceplate.
   if (grain_) {
     cairo_pattern_t* grain = cairo_pattern_create_for_surface(grain_);
@@ -1755,7 +1775,7 @@ void Panel::drawBody(cairo_t* cr, int model) const {
     cairo_rectangle(cr, 17, 123, 1006, 480);
     cairo_clip(cr);
     cairo_set_source(cr, grain);
-    cairo_paint_with_alpha(cr, 0.018);
+    cairo_paint_with_alpha(cr, 0.022);
     cairo_restore(cr);
     cairo_pattern_destroy(grain);
   }
@@ -1772,32 +1792,96 @@ void Panel::drawBody(cairo_t* cr, int model) const {
   // Bevel: a light top edge and a dark bottom edge make the faceplate read
   // as a physical panel instead of a flat rectangle.
   cairo_set_line_width(cr, 1.0);
-  setRgb(cr, {1.0, 1.0, 1.0}, 0.16);
+  setRgb(cr, {1.0, 1.0, 1.0}, 0.20);
   cairo_move_to(cr, 18, 123.5);
   cairo_line_to(cr, 1022, 123.5);
   cairo_stroke(cr);
-  setRgb(cr, {0.0, 0.0, 0.0}, 0.22);
+  setRgb(cr, {0.0, 0.0, 0.0}, 0.28);
   cairo_move_to(cr, 18, 602.5);
   cairo_line_to(cr, 1022, 602.5);
   cairo_stroke(cr);
 
-  // Screws in the corners, as on the hardware front panels.
+  // Logic-style vertical section grooves separating Input | Main/Meter | Output.
+  // Keep the right-of-meter groove on the models that do not already draw an
+  // inner section border (VCA and Molot draw their own silkscreen frame).
+  for (double gx : {86.0, 962.0}) {
+    cairo_set_line_width(cr, 1.0);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.26);
+    cairo_move_to(cr, gx - 0.5, 136.0);
+    cairo_line_to(cr, gx - 0.5, 590.0);
+    cairo_stroke(cr);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10);
+    cairo_move_to(cr, gx + 0.5, 136.0);
+    cairo_line_to(cr, gx + 0.5, 590.0);
+    cairo_stroke(cr);
+  }
+  {
+    // Right-column divider, on every model for consistency.  Stop above the
+    // DRY/WET knob and shorten it on Easy so it clears the Drum Type scale.
+    const double gx = 780.0;
+    const double endY = model == kEasy ? 348.0 : 448.0;
+    cairo_set_line_width(cr, 1.0);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.26);
+    cairo_move_to(cr, gx - 0.5, 136.0);
+    cairo_line_to(cr, gx - 0.5, endY);
+    cairo_stroke(cr);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10);
+    cairo_move_to(cr, gx + 0.5, 136.0);
+    cairo_line_to(cr, gx + 0.5, endY);
+    cairo_stroke(cr);
+  }
+
+  // Model-specific faceplate details from the hardware references.
+  if (model == kOpto2A) {
+    // Teletronix-style red double pinstripe across the upper left.
+    cairo_set_source_rgba(cr, 0.72, 0.14, 0.14, 0.75);
+    cairo_set_line_width(cr, 1.4);
+    cairo_move_to(cr, 96, 170);
+    cairo_line_to(cr, 158, 170);
+    cairo_move_to(cr, 96, 174);
+    cairo_line_to(cr, 158, 174);
+    cairo_stroke(cr);
+  }
+
+  // 3D Phillips screws in the corners, as on the hardware front panels.
   for (double sx : {32.0, 1008.0}) {
     for (double sy : {138.0, 588.0}) {
-      cairo_arc(cr, sx, sy, 4.5, 0, 2 * kPi);
-      setRgb(cr, skin.screw, 0.9);
+      cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
+      cairo_arc(cr, sx + 0.6, sy + 1.0, 5.4, 0, 2 * kPi);
       cairo_fill(cr);
+      cairo_pattern_t* sp =
+          cairo_pattern_create_radial(sx - 1.8, sy - 1.8, 0.5, sx, sy, 5.2);
+      const Rgb hi = mix(skin.screw, {1, 1, 1}, 0.38);
+      const Rgb lo = mix(skin.screw, {0, 0, 0}, 0.35);
+      cairo_pattern_add_color_stop_rgb(sp, 0.0, hi.r, hi.g, hi.b);
+      cairo_pattern_add_color_stop_rgb(sp, 0.7, skin.screw.r, skin.screw.g,
+                                       skin.screw.b);
+      cairo_pattern_add_color_stop_rgb(sp, 1.0, lo.r, lo.g, lo.b);
+      cairo_arc(cr, sx, sy, 5.0, 0, 2 * kPi);
+      cairo_set_source(cr, sp);
+      cairo_fill(cr);
+      cairo_pattern_destroy(sp);
+      cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.55);
+      cairo_set_line_width(cr, 1.1);
+      cairo_move_to(cr, sx - 2.6, sy - 0.8);
+      cairo_line_to(cr, sx + 2.6, sy + 0.8);
+      cairo_move_to(cr, sx - 0.8, sy + 2.6);
+      cairo_line_to(cr, sx + 0.8, sy - 2.6);
+      cairo_stroke(cr);
     }
   }
 
   // Centre meter window, inset with a shadow and a highlight so it sits
   // below the surface.
-  roundRect(cr, 170, 136, 570, 204, 4);
+  roundRect(cr, 170, 136, 570, 204, 5);
   setRgb(cr, skin.hasBlueBlock ? skin.meterBlock : skin.meterFrame);
   cairo_fill(cr);
-  cairo_set_line_width(cr, 1.0);
-  setRgb(cr, {0.0, 0.0, 0.0}, 0.30);
-  roundRect(cr, 170.5, 136.5, 569, 203, 4);
+  cairo_set_line_width(cr, 1.4);
+  setRgb(cr, {0.0, 0.0, 0.0}, 0.55);
+  roundRect(cr, 170.5, 136.5, 569, 203, 5);
+  cairo_stroke(cr);
+  setRgb(cr, {1.0, 1.0, 1.0}, 0.12);
+  roundRect(cr, 169.5, 135.5, 571, 205, 6);
   cairo_stroke(cr);
 
   // Footer: a shallow band with the model name, like the reference's
@@ -1949,9 +2033,10 @@ void Panel::drawMeter(cairo_t* cr, const Shared& shared, const PanelState& state
       cairo_fill(cr);
     }
 
-    // Axis numbers: dB along the bottom (in) and left (out).
+    // Axis numbers: dB along the bottom (in) and left (out).  The 0 labels
+    // sit exactly on the window edges and would be clipped, so omit them.
     char tick[8];
-    for (int d = -48; d <= 0; d += 12) {
+    for (int d = -48; d < 0; d += 12) {
       std::snprintf(tick, sizeof(tick), "%d", d);
       text(cr, tick, px(d), fy + fh - 4, 8, 1, skin.meterScale.r,
            skin.meterScale.g, skin.meterScale.b);
@@ -1959,8 +2044,6 @@ void Panel::drawMeter(cairo_t* cr, const Shared& shared, const PanelState& state
            skin.meterScale.g, skin.meterScale.b);
     }
 
-    text(cr, "TRANSFER", fx + 30, fy + fh - 10, 12, 0, skin.meterScale.r,
-         skin.meterScale.g, skin.meterScale.b);
     text(cr, scDetector ? "SC" : "IN", fx + fw - 12, fy + fh - 10, 10, 2,
          skin.meterScale.r, skin.meterScale.g, skin.meterScale.b);
     text(cr, "OUT", fx + 8, fy + 16, 10, 0, skin.meterScale.r, skin.meterScale.g,
@@ -2102,13 +2185,24 @@ void Panel::drawLeds(cairo_t* cr, const Shared& shared) const {
       c = {1.0, 0.30, 0.24};
     }
     const bool on = i < lit;
+    roundRect(cr, 753, y - 0.5, 18, 13, 2.5);
+    cairo_set_source_rgba(cr, 0.02, 0.02, 0.03, 0.70);
+    cairo_fill(cr);
     roundRect(cr, 754, y, 16, 12, 2);
     if (on) {
+      setRgb(cr, c, 0.28);
+      roundRect(cr, 752.5, y - 1.0, 19, 14, 3);
+      cairo_fill(cr);
+      roundRect(cr, 754, y, 16, 12, 2);
       setRgb(cr, c);
+      cairo_fill(cr);
+      cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.35);
+      roundRect(cr, 755.5, y + 1.5, 13, 4, 1);
+      cairo_fill(cr);
     } else {
-      setRgb(cr, {c.r * 0.18, c.g * 0.18, c.b * 0.18});
+      setRgb(cr, {c.r * 0.20, c.g * 0.20, c.b * 0.20});
+      cairo_fill(cr);
     }
-    cairo_fill(cr);
   }
 }
 
@@ -2179,11 +2273,30 @@ void Panel::drawWidget(cairo_t* cr, const Widget& w, const Shared& shared,
   switch (w.kind) {
     case Kind::Power: {
       const bool on = shared.get(P_ENABLED) > 0.5;
-      cairo_arc(cr, w.x, w.y, w.r, 0, 2 * kPi);
-      setRgb(cr, {0.12, 0.12, 0.12});
+      cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
+      cairo_arc(cr, w.x, w.y + 1.0, w.r + 1.0, 0, 2 * kPi);
       cairo_fill(cr);
-      cairo_arc(cr, w.x, w.y, w.r - 1.5, 0, 2 * kPi);
-      setRgb(cr, on ? Rgb{0.36, 0.86, 0.46} : Rgb{0.42, 0.42, 0.42});
+      cairo_pattern_t* pw =
+          cairo_pattern_create_linear(0, w.y - w.r, 0, w.y + w.r);
+      cairo_pattern_add_color_stop_rgb(pw, 0.0, 0.22, 0.23, 0.26);
+      cairo_pattern_add_color_stop_rgb(pw, 1.0, 0.09, 0.10, 0.12);
+      cairo_arc(cr, w.x, w.y, w.r, 0, 2 * kPi);
+      cairo_set_source(cr, pw);
+      cairo_fill(cr);
+      cairo_pattern_destroy(pw);
+      cairo_set_line_width(cr, 1.0);
+      cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.18);
+      cairo_arc(cr, w.x, w.y, w.r - 0.5, 0, 2 * kPi);
+      cairo_stroke(cr);
+
+      if (on) {
+        cairo_set_source_rgba(cr, 0.30, 0.78, 1.0, 0.25);
+        cairo_set_line_width(cr, 4.5);
+        cairo_new_path(cr);
+        cairo_arc(cr, w.x, w.y, 7, -kPi / 2 + 0.6, -kPi / 2 + 2 * kPi - 0.6);
+        cairo_stroke(cr);
+      }
+      setRgb(cr, on ? Rgb{0.42, 0.88, 1.0} : Rgb{0.44, 0.46, 0.50});
       cairo_set_line_width(cr, 2.2);
       cairo_new_path(cr);
       cairo_arc(cr, w.x, w.y, 7, -kPi / 2 + 0.6, -kPi / 2 + 2 * kPi - 0.6);
@@ -2195,29 +2308,88 @@ void Panel::drawWidget(cairo_t* cr, const Widget& w, const Shared& shared,
     }
     case Kind::ModelTab: {
       const bool selected = std::fabs(shared.get(P_MODEL) - w.value) < 0.5;
-      roundRect(cr, w.x, w.y, w.w, w.h, 4);
-      setRgb(cr, selected ? skin.tabOn : skin.tabOff);
+      // Logic-style recessed dark bezel around each model selector button.
+      roundRect(cr, w.x - 1.5, w.y - 1.5, w.w + 3.0, w.h + 3.0, 5.5);
+      cairo_set_source_rgba(cr, 0.02, 0.02, 0.03, 0.82);
       cairo_fill(cr);
+
+      const Rgb base = selected ? skin.tabOn : skin.tabOff;
+      cairo_pattern_t* tp = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
+      const Rgb top = mix(base, {1, 1, 1}, selected ? 0.18 : 0.10);
+      const Rgb bot = mix(base, {0, 0, 0}, selected ? 0.12 : 0.22);
+      cairo_pattern_add_color_stop_rgb(tp, 0.0, top.r, top.g, top.b);
+      cairo_pattern_add_color_stop_rgb(tp, 1.0, bot.r, bot.g, bot.b);
+      roundRect(cr, w.x, w.y, w.w, w.h, 4);
+      cairo_set_source(cr, tp);
+      cairo_fill(cr);
+      cairo_pattern_destroy(tp);
+
+      cairo_set_line_width(cr, 1.0);
+      setRgb(cr, {1.0, 1.0, 1.0}, selected ? 0.42 : 0.14);
+      roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0, 3.5);
+      cairo_stroke(cr);
+
       const Rgb tc = selected ? skin.tabTextOn : skin.tabTextOff;
-      text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 5, 15, 1, tc.r, tc.g, tc.b);
+      text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 5, 14.5, 1, tc.r,
+           tc.g, tc.b);
       break;
     }
     case Kind::PageTab: {
       const bool selected = static_cast<int>(w.value) == state.rightPage;
-      roundRect(cr, w.x, w.y, w.w, w.h, 3);
-      setRgb(cr, selected ? skin.tabOn : skin.tabOff);
+      roundRect(cr, w.x - 1.0, w.y - 1.0, w.w + 2.0, w.h + 2.0, 4.0);
+      cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.65);
       cairo_fill(cr);
-      const Rgb tc = selected ? skin.tabTextOn : skin.tabTextOff;
-      text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 4, 11, 1, tc.r, tc.g, tc.b);
+
+      // Logic reference uses an amber/gold lit state for Side Chain | Output.
+      const Rgb activeCol =
+          (model == kRed || model == kBlue76 || model == kBlack76)
+              ? Rgb{0.84, 0.58, 0.14}
+              : skin.tabOn;
+      const Rgb base = selected ? activeCol : skin.tabOff;
+      cairo_pattern_t* pp = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
+      const Rgb top = mix(base, {1, 1, 1}, selected ? 0.16 : 0.08);
+      const Rgb bot = mix(base, {0, 0, 0}, 0.18);
+      cairo_pattern_add_color_stop_rgb(pp, 0.0, top.r, top.g, top.b);
+      cairo_pattern_add_color_stop_rgb(pp, 1.0, bot.r, bot.g, bot.b);
+      roundRect(cr, w.x, w.y, w.w, w.h, 3);
+      cairo_set_source(cr, pp);
+      cairo_fill(cr);
+      cairo_pattern_destroy(pp);
+
+      cairo_set_line_width(cr, 1.0);
+      setRgb(cr, {1.0, 1.0, 1.0}, selected ? 0.35 : 0.12);
+      roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0, 2.5);
+      cairo_stroke(cr);
+
+      const Rgb tc =
+          selected ? ((model == kRed || model == kBlue76 || model == kBlack76)
+                          ? Rgb{0.08, 0.06, 0.02}
+                          : skin.tabTextOn)
+                   : skin.tabTextOff;
+      text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 4, 11, 1, tc.r, tc.g,
+           tc.b);
       break;
     }
     case Kind::MeterSegment: {
       const bool selected = std::fabs(shared.get(P_METER) - w.value) < 0.5;
-      roundRect(cr, w.x, w.y, w.w - 2, w.h, 3);
-      setRgb(cr, selected ? Rgb{0.90, 0.90, 0.90} : Rgb{0.12, 0.12, 0.12});
+      roundRect(cr, w.x - 0.5, w.y - 0.5, w.w - 1.0, w.h + 1.0, 3.5);
+      cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.55);
       cairo_fill(cr);
-      const Rgb tc = selected ? Rgb{0.05, 0.05, 0.05} : Rgb{0.70, 0.70, 0.70};
-      text(cr, w.label, w.x + (w.w - 2) * 0.5, w.y + 14, 11, 1, tc.r, tc.g, tc.b);
+      cairo_pattern_t* mp = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
+      if (selected) {
+        cairo_pattern_add_color_stop_rgb(mp, 0.0, 0.96, 0.95, 0.88);
+        cairo_pattern_add_color_stop_rgb(mp, 1.0, 0.80, 0.78, 0.70);
+      } else {
+        cairo_pattern_add_color_stop_rgb(mp, 0.0, 0.18, 0.19, 0.21);
+        cairo_pattern_add_color_stop_rgb(mp, 1.0, 0.10, 0.11, 0.12);
+      }
+      roundRect(cr, w.x, w.y, w.w - 2, w.h, 3);
+      cairo_set_source(cr, mp);
+      cairo_fill(cr);
+      cairo_pattern_destroy(mp);
+      const Rgb tc = selected ? Rgb{0.06, 0.06, 0.05} : Rgb{0.76, 0.77, 0.79};
+      text(cr, w.label, w.x + (w.w - 2) * 0.5, w.y + 14, 10.5, 1, tc.r, tc.g,
+           tc.b);
       break;
     }
     case Kind::Knob: {
@@ -2250,22 +2422,77 @@ void Panel::drawWidget(cairo_t* cr, const Widget& w, const Shared& shared,
   }
 }
 
-// A compact latching button for the header utility strip.
+// A compact latching button for the header utility strip and the right-column
+// Limiter / Stereo controls.
 void Panel::drawPill(cairo_t* cr, const Widget& w, bool on, int model) const {
   const Skin skin = skinFor(model);
-  roundRect(cr, w.x, w.y, w.w, w.h, 5);
-  setRgb(cr, on ? skin.btnOn : skin.btnOff);
+
+  // Logic / Focusrite Red style illuminated push-button for LIMITER on Red and
+  // Clean.
+  if (w.param == P_LIMITER_ON && (model == kRed || model == kClean)) {
+    roundRect(cr, w.x - 1.0, w.y - 1.0, w.w + 2.0, w.h + 2.0, 6.0);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.55);
+    cairo_fill(cr);
+    cairo_pattern_t* pat = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
+    const Rgb base =
+        on ? (model == kRed ? Rgb{0.92, 0.22, 0.16} : Rgb{0.28, 0.62, 0.96})
+           : skin.btnOff;
+    const Rgb hi = mix(base, {1, 1, 1}, on ? 0.22 : 0.08);
+    const Rgb lo = mix(base, {0, 0, 0}, 0.22);
+    cairo_pattern_add_color_stop_rgb(pat, 0.0, hi.r, hi.g, hi.b);
+    cairo_pattern_add_color_stop_rgb(pat, 1.0, lo.r, lo.g, lo.b);
+    roundRect(cr, w.x, w.y, w.w, w.h, 5.0);
+    cairo_set_source(cr, pat);
+    cairo_fill(cr);
+    cairo_pattern_destroy(pat);
+
+    // Small status jewel LED on the left of the button.
+    const double lx = w.x + 12.0;
+    const double ly = w.y + w.h * 0.5;
+    if (on) {
+      cairo_set_source_rgba(cr, 1.0, 0.45, 0.30, 0.35);
+      cairo_arc(cr, lx, ly, 6.0, 0, 2 * kPi);
+      cairo_fill(cr);
+    }
+    cairo_set_source_rgb(cr, on ? 1.0 : 0.25, on ? 0.85 : 0.12,
+                         on ? 0.55 : 0.12);
+    cairo_arc(cr, lx, ly, 3.2, 0, 2 * kPi);
+    cairo_fill(cr);
+
+    cairo_set_line_width(cr, 1.0);
+    setRgb(cr, {1.0, 1.0, 1.0}, on ? 0.38 : 0.14);
+    roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0, 4.5);
+    cairo_stroke(cr);
+    const Rgb tc = on ? Rgb{1.0, 0.98, 0.94} : skin.btnText;
+    text(cr, w.label, w.x + w.w * 0.5 + 5.0, w.y + w.h * 0.5 + 3.5, 10, 1,
+         tc.r, tc.g, tc.b);
+    return;
+  }
+
+  roundRect(cr, w.x - 1.0, w.y - 1.0, w.w + 2.0, w.h + 2.0, 6.0);
+  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.48);
   cairo_fill(cr);
+
+  const Rgb base = on ? skin.btnOn : skin.btnOff;
+  cairo_pattern_t* pat = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
+  const Rgb hi = mix(base, {1, 1, 1}, on ? 0.16 : 0.08);
+  const Rgb lo = mix(base, {0, 0, 0}, 0.18);
+  cairo_pattern_add_color_stop_rgb(pat, 0.0, hi.r, hi.g, hi.b);
+  cairo_pattern_add_color_stop_rgb(pat, 1.0, lo.r, lo.g, lo.b);
+  roundRect(cr, w.x, w.y, w.w, w.h, 5);
+  cairo_set_source(cr, pat);
+  cairo_fill(cr);
+  cairo_pattern_destroy(pat);
+
   cairo_set_line_width(cr, 1.0);
-  setRgb(cr, {0.0, 0.0, 0.0}, 0.35);
-  roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0, 5);
+  setRgb(cr, {1.0, 1.0, 1.0}, on ? 0.35 : 0.14);
+  roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0, 4.5);
   cairo_stroke(cr);
+
   Rgb tc = on ? skin.btnTextOn : skin.btnText;
-  // The 2A is a light faceplate, so the limiter and global stereo-mode pills
-  // need a red legend to stay legible and match the model's markings.
   if (model == kOpto2A &&
       (w.param == P_LIMITER_ON || w.param == P_MS_MODE)) {
-    tc = {0.92, 0.14, 0.08};
+    tc = on ? Rgb{0.78, 0.12, 0.08} : Rgb{0.95, 0.94, 0.90};
   }
   text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 3.5, 10, 1, tc.r,
        tc.g, tc.b);
@@ -2276,24 +2503,37 @@ void Panel::drawKnob(cairo_t* cr, const Widget& w, double value, int model) cons
   const double cx = w.x;
   const double cy = w.y;
   const double r = w.r;
+  cairo_new_path(cr);
 
-  // Ticks: thin and quiet, they are a guide, not decoration.
-  setRgb(cr, skin.legendDim, 0.55);
-  cairo_set_line_width(cr, 1.0);
-  for (int i = 0; i <= 10; ++i) {
-    const double a = knobAngle(i / 10.0);
-    cairo_move_to(cr, cx + std::cos(a) * r * 1.10, cy + std::sin(a) * r * 1.10);
-    cairo_line_to(cr, cx + std::cos(a) * r * 1.19, cy + std::sin(a) * r * 1.19);
+  // Normalized value and angle (0..1 -> 135..405 deg).
+  const ParamSpec& spec = kParamSpecs[w.param];
+  const double vmax = w.steps > 1 ? w.steps - 1 : spec.max;
+  const double span = vmax - spec.min;
+  const double frac =
+      clamp01(span > 0.0 ? (std::min(value, vmax) - spec.min) / span : 0.0);
+  const double a = knobAngle(frac);
+
+  // Ticks: Molot uses a denser military dial ring; other models use 11 ticks
+  // with slightly bolder endpoints and center mark.
+  const int tickCount = (model == kMolot) ? 20 : 10;
+  for (int i = 0; i <= tickCount; ++i) {
+    const double tf = static_cast<double>(i) / tickCount;
+    const double ta = knobAngle(tf);
+    const bool major = (i == 0 || i == tickCount || i * 2 == tickCount ||
+                        (model == kMolot && (i % 4) == 0));
+    setRgb(cr, major ? skin.legend : skin.legendDim, major ? 0.78 : 0.50);
+    cairo_set_line_width(cr, major ? 1.4 : 1.0);
+    const double r0 = r * 1.09;
+    const double r1 = r * (major ? 1.22 : 1.17);
+    cairo_move_to(cr, cx + std::cos(ta) * r0, cy + std::sin(ta) * r0);
+    cairo_line_to(cr, cx + std::cos(ta) * r1, cy + std::sin(ta) * r1);
     cairo_stroke(cr);
   }
 
   // Continuous controls with no scale get direction marks.
-  const ParamSpec& paramSpec = kParamSpecs[w.param];
-  if (w.scale.empty() && !paramSpec.stepped) {
+  if (w.scale.empty() && !spec.stepped) {
     const double a0 = knobAngle(0.0);
     const double a1 = knobAngle(1.0);
-    // U+2212, not a hyphen: a hyphen is short and reads as a speck next to
-    // the plus at the same point size.
     text(cr, "\u2212", cx + std::cos(a0) * (r * 1.44),
          cy + std::sin(a0) * (r * 1.44) + 4, 12, 1, skin.legendDim.r,
          skin.legendDim.g, skin.legendDim.b);
@@ -2304,73 +2544,414 @@ void Panel::drawKnob(cairo_t* cr, const Widget& w, double value, int model) cons
 
   // Scale legends.
   const size_t n = w.scale.size();
+  const double scaleFont = n >= 6 && r < 26.0 ? 9.5 : 10.5;
   for (size_t i = 0; i < n; ++i) {
     const double f = n > 1 ? static_cast<double>(i) / (n - 1) : 0.0;
-    const double a = knobAngle(f);
-    const double lx = cx + std::cos(a) * (r * w.scaleRadius);
-    const double ly = cy + std::sin(a) * (r * w.scaleRadius);
-    text(cr, w.scale[i], lx, ly + 4, 10.5, 1, skin.legend.r, skin.legend.g,
+    const double sa = knobAngle(f);
+    const double lx = cx + std::cos(sa) * (r * w.scaleRadius);
+    const double ly = cy + std::sin(sa) * (r * w.scaleRadius);
+    text(cr, w.scale[i], lx, ly + 4, scaleFont, 1, skin.legend.r, skin.legend.g,
          skin.legend.b);
   }
 
-  // A soft contact shadow, not a drop shadow.
-  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.18);
-  cairo_arc(cr, cx + 0.5, cy + 1.5, r * 1.03, 0, 2 * kPi);
+  // Contact shadow.
+  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.30);
+  cairo_arc(cr, cx + 0.8, cy + 2.0, r * 1.03, 0, 2 * kPi);
   cairo_fill(cr);
 
-  // Body: vertical gradient, darker at the base, with a hairline rim.
-  cairo_pattern_t* body = cairo_pattern_create_linear(0, cy - r, 0, cy + r);
-  const Rgb top = mix(skin.knobSkirt, {1, 1, 1}, 0.16);
-  const Rgb bot = mix(skin.knobSkirt, {0, 0, 0}, 0.30);
-  cairo_pattern_add_color_stop_rgb(body, 0.0, top.r, top.g, top.b);
-  cairo_pattern_add_color_stop_rgb(body, 1.0, bot.r, bot.g, bot.b);
-  cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
-  cairo_set_source(cr, body);
-  cairo_fill(cr);
-  cairo_pattern_destroy(body);
-  cairo_set_line_width(cr, 1.0);
-  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
-  cairo_arc(cr, cx, cy, r - 0.5, 0, 2 * kPi);
-  cairo_stroke(cr);
+  // Per-model authentic knob geometry from the hardware references.
+  if (model == kOpto2A) {
+    // Teletronix LA-2A: scalloped black bakelite skirt + moulded tapered
+    // pointer wing across the centre with a crisp white ridge line.
+    cairo_pattern_t* base =
+        cairo_pattern_create_radial(cx - r * 0.25, cy - r * 0.30, r * 0.08, cx,
+                                    cy, r * 1.05);
+    cairo_pattern_add_color_stop_rgb(base, 0.0, 0.24, 0.24, 0.25);
+    cairo_pattern_add_color_stop_rgb(base, 0.65, 0.07, 0.07, 0.08);
+    cairo_pattern_add_color_stop_rgb(base, 1.0, 0.02, 0.02, 0.02);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, base);
+    cairo_fill(cr);
+    cairo_pattern_destroy(base);
 
-  // Cap: a restrained radial highlight, upper left.
-  cairo_pattern_t* cap = cairo_pattern_create_radial(
-      cx - r * 0.35, cy - r * 0.40, r * 0.05, cx, cy, r * 0.98);
-  const Rgb hi = mix(skin.knobCap, {1, 1, 1}, 0.24);
-  cairo_pattern_add_color_stop_rgb(cap, 0.0, hi.r, hi.g, hi.b);
-  cairo_pattern_add_color_stop_rgb(cap, 0.75, skin.knobCap.r, skin.knobCap.g,
-                                   skin.knobCap.b);
-  cairo_pattern_add_color_stop_rgb(cap, 1.0, skin.knobCapEdge.r,
-                                   skin.knobCapEdge.g, skin.knobCapEdge.b);
-  cairo_arc(cr, cx, cy, r * 0.82, 0, 2 * kPi);
-  cairo_set_source(cr, cap);
-  cairo_fill(cr);
-  cairo_pattern_destroy(cap);
-
-  // Knurl only on the ring, not the whole face.
-  if (skin.knurled) {
-    cairo_set_line_width(cr, 0.8);
-    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.22);
-    for (int k = 0; k < 60; ++k) {
-      const double a = k * 2 * kPi / 60.0;
-      cairo_move_to(cr, cx + std::cos(a) * r * 0.86, cy + std::sin(a) * r * 0.86);
-      cairo_line_to(cr, cx + std::cos(a) * r * 0.99, cy + std::sin(a) * r * 0.99);
+    // Scalloped grip notches around the bakelite skirt.
+    for (int k = 0; k < 12; ++k) {
+      const double ka = a + k * (2.0 * kPi / 12.0);
+      const double sx = cx + std::cos(ka) * (r * 0.90);
+      const double sy = cy + std::sin(ka) * (r * 0.90);
+      cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10);
+      cairo_arc(cr, sx, sy, r * 0.11, 0, 2 * kPi);
       cairo_stroke(cr);
     }
-  }
 
-  // Indicator: normalised against the parameter's own range, not assumed
-  // to be 0..1 (the ratio ladder runs 0..8).
-  const ParamSpec& spec = kParamSpecs[w.param];
-  const double vmax = w.steps > 1 ? w.steps - 1 : spec.max;
-  const double span = vmax - spec.min;
-  const double frac = span > 0.0 ? (std::min(value, vmax) - spec.min) / span : 0.0;
-  const double a = knobAngle(clamp01(frac));
-  cairo_set_line_width(cr, 2.0);
-  setRgb(cr, skin.knobIndicator);
-  cairo_move_to(cr, cx + std::cos(a) * r * 0.26, cy + std::sin(a) * r * 0.26);
-  cairo_line_to(cr, cx + std::cos(a) * r * 0.78, cy + std::sin(a) * r * 0.78);
-  cairo_stroke(cr);
+    // Inner silver collar ring.
+    cairo_set_source_rgba(cr, 0.78, 0.79, 0.76, 0.65);
+    cairo_set_line_width(cr, 1.2);
+    cairo_arc(cr, cx, cy, r * 0.62, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Tapered bakelite pointer wing.
+    cairo_save(cr);
+    cairo_translate(cr, cx, cy);
+    cairo_rotate(cr, a);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.40);
+    cairo_move_to(cr, r * 0.94, 1.5);
+    cairo_line_to(cr, -r * 0.56, -r * 0.28 + 1.5);
+    cairo_line_to(cr, -r * 0.56, r * 0.28 + 1.5);
+    cairo_close_path(cr);
+    cairo_fill(cr);
+
+    cairo_pattern_t* wing =
+        cairo_pattern_create_linear(0, -r * 0.30, 0, r * 0.30);
+    cairo_pattern_add_color_stop_rgb(wing, 0.0, 0.28, 0.28, 0.29);
+    cairo_pattern_add_color_stop_rgb(wing, 0.48, 0.11, 0.11, 0.12);
+    cairo_pattern_add_color_stop_rgb(wing, 0.52, 0.04, 0.04, 0.04);
+    cairo_pattern_add_color_stop_rgb(wing, 1.0, 0.16, 0.16, 0.17);
+    cairo_move_to(cr, r * 0.94, -r * 0.07);
+    cairo_line_to(cr, r * 0.94, r * 0.07);
+    cairo_line_to(cr, -r * 0.52, r * 0.28);
+    cairo_line_to(cr, -r * 0.60, r * 0.16);
+    cairo_line_to(cr, -r * 0.60, -r * 0.16);
+    cairo_line_to(cr, -r * 0.52, -r * 0.28);
+    cairo_close_path(cr);
+    cairo_set_source(cr, wing);
+    cairo_fill_preserve(cr);
+    cairo_pattern_destroy(wing);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.85);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+
+    // White engraved center pointer line.
+    cairo_set_source_rgb(cr, 0.96, 0.95, 0.90);
+    cairo_set_line_width(cr, 2.0);
+    cairo_move_to(cr, -r * 0.10, 0.0);
+    cairo_line_to(cr, r * 0.90, 0.0);
+    cairo_stroke(cr);
+    cairo_restore(cr);
+  } else if (model == kBlue76 || model == kBlack76 || model == kOpto3A) {
+    // 1176 & LA-3A: wide glossy black fluted skirt with radial ribs, smaller
+    // spun-silver aluminum center cap (~0.56r), and a white pointer line on
+    // the black skirt.
+    cairo_pattern_t* skirt =
+        cairo_pattern_create_radial(cx - r * 0.28, cy - r * 0.32, r * 0.1, cx,
+                                    cy, r * 1.08);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.0, 0.26, 0.27, 0.28);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.65, 0.07, 0.07, 0.08);
+    cairo_pattern_add_color_stop_rgb(skirt, 1.0, 0.02, 0.02, 0.02);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, skirt);
+    cairo_fill(cr);
+    cairo_pattern_destroy(skirt);
+
+    // Radial fluted ribs around the black skirt.
+    for (int k = 0; k < 18; ++k) {
+      const double ka = a + k * (2.0 * kPi / 18.0);
+      cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.11);
+      cairo_set_line_width(cr, 1.2);
+      cairo_move_to(cr, cx + std::cos(ka) * (r * 0.60),
+                    cy + std::sin(ka) * (r * 0.60));
+      cairo_line_to(cr, cx + std::cos(ka) * (r * 0.97),
+                    cy + std::sin(ka) * (r * 0.97));
+      cairo_stroke(cr);
+    }
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.85);
+    cairo_set_line_width(cr, 1.1);
+    cairo_arc(cr, cx, cy, r - 0.5, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // White pointer line across the black skirt.
+    cairo_set_source_rgb(cr, 0.96, 0.96, 0.93);
+    cairo_set_line_width(cr, 2.2);
+    cairo_move_to(cr, cx + std::cos(a) * (r * 0.55),
+                  cy + std::sin(a) * (r * 0.55));
+    cairo_line_to(cr, cx + std::cos(a) * (r * 0.96),
+                  cy + std::sin(a) * (r * 0.96));
+    cairo_stroke(cr);
+
+    // Spun-silver aluminum center cap.
+    const double capR = r * 0.55;
+    cairo_pattern_t* cap = cairo_pattern_create_linear(
+        cx - capR, cy - capR, cx + capR, cy + capR);
+    cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.97, 0.98, 0.99);
+    cairo_pattern_add_color_stop_rgb(cap, 0.46, 0.72, 0.74, 0.77);
+    cairo_pattern_add_color_stop_rgb(cap, 0.54, 0.94, 0.95, 0.97);
+    cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.50, 0.52, 0.55);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+    cairo_set_source_rgba(cr, 0.12, 0.13, 0.14, 0.80);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_stroke(cr);
+  } else if (model == kXpress) {
+    // Empirical Labs Distressor: large white/silver numbered dial skirt with
+    // black tick notches, dark fluted inner ring, cream center cap, and black
+    // pointer line on the skirt.
+    cairo_pattern_t* skirt = cairo_pattern_create_linear(
+        cx - r, cy - r, cx + r, cy + r);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.0, 0.92, 0.91, 0.87);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.5, 0.78, 0.77, 0.73);
+    cairo_pattern_add_color_stop_rgb(skirt, 1.0, 0.58, 0.57, 0.54);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, skirt);
+    cairo_fill(cr);
+    cairo_pattern_destroy(skirt);
+
+    // Fine black dial notches around the white skirt.
+    for (int k = 0; k <= 10; ++k) {
+      const double ka = knobAngle(k / 10.0);
+      cairo_set_source_rgba(cr, 0.08, 0.08, 0.08, 0.75);
+      cairo_set_line_width(cr, 1.1);
+      cairo_move_to(cr, cx + std::cos(ka) * (r * 0.82),
+                    cy + std::sin(ka) * (r * 0.82));
+      cairo_line_to(cr, cx + std::cos(ka) * (r * 0.97),
+                    cy + std::sin(ka) * (r * 0.97));
+      cairo_stroke(cr);
+    }
+    cairo_set_source_rgba(cr, 0.05, 0.05, 0.05, 0.85);
+    cairo_set_line_width(cr, 1.1);
+    cairo_arc(cr, cx, cy, r - 0.5, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Dark fluted middle ring.
+    cairo_set_source_rgb(cr, 0.15, 0.16, 0.17);
+    cairo_arc(cr, cx, cy, r * 0.72, 0, 2 * kPi);
+    cairo_fill(cr);
+
+    // Off-white center cap.
+    const double capR = r * 0.54;
+    cairo_pattern_t* cap = cairo_pattern_create_radial(
+        cx - capR * 0.3, cy - capR * 0.3, capR * 0.08, cx, cy, capR);
+    cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.96, 0.95, 0.90);
+    cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.76, 0.75, 0.70);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+
+    // Bold black pointer line from the cap out to the skirt rim.
+    cairo_set_source_rgb(cr, 0.06, 0.06, 0.06);
+    cairo_set_line_width(cr, 2.5);
+    cairo_move_to(cr, cx + std::cos(a) * (r * 0.42),
+                  cy + std::sin(a) * (r * 0.42));
+    cairo_line_to(cr, cx + std::cos(a) * (r * 0.96),
+                  cy + std::sin(a) * (r * 0.96));
+    cairo_stroke(cr);
+  } else if (model == kVca) {
+    // SSL G-Comp: light grey fluted cylindrical body, matte blue top cap, and
+    // a crisp white pointer line extending from center to edge.
+    cairo_pattern_t* body = cairo_pattern_create_linear(
+        cx - r, cy - r, cx + r, cy + r);
+    cairo_pattern_add_color_stop_rgb(body, 0.0, 0.78, 0.79, 0.76);
+    cairo_pattern_add_color_stop_rgb(body, 0.55, 0.56, 0.57, 0.54);
+    cairo_pattern_add_color_stop_rgb(body, 1.0, 0.34, 0.35, 0.33);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, body);
+    cairo_fill(cr);
+    cairo_pattern_destroy(body);
+
+    // Fluted ribs on the grey outer cylinder.
+    for (int k = 0; k < 16; ++k) {
+      const double ka = a + k * (2.0 * kPi / 16.0);
+      cairo_set_source_rgba(cr, 0.12, 0.13, 0.14, 0.35);
+      cairo_set_line_width(cr, 1.2);
+      cairo_move_to(cr, cx + std::cos(ka) * (r * 0.74),
+                    cy + std::sin(ka) * (r * 0.74));
+      cairo_line_to(cr, cx + std::cos(ka) * (r * 0.98),
+                    cy + std::sin(ka) * (r * 0.98));
+      cairo_stroke(cr);
+    }
+    cairo_set_source_rgba(cr, 0.05, 0.06, 0.08, 0.80);
+    cairo_set_line_width(cr, 1.1);
+    cairo_arc(cr, cx, cy, r - 0.5, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Classic SSL blue cap.
+    const double capR = r * 0.74;
+    cairo_pattern_t* cap = cairo_pattern_create_radial(
+        cx - capR * 0.3, cy - capR * 0.35, capR * 0.08, cx, cy, capR * 1.05);
+    cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.26, 0.66, 0.96);
+    cairo_pattern_add_color_stop_rgb(cap, 0.70, 0.12, 0.46, 0.78);
+    cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.06, 0.30, 0.56);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+    cairo_set_source_rgba(cr, 0.04, 0.14, 0.26, 0.75);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // White indicator line across the blue cap and grey collar.
+    cairo_set_source_rgb(cr, 0.97, 0.98, 1.0);
+    cairo_set_line_width(cr, 2.3);
+    cairo_move_to(cr, cx + std::cos(a) * (r * 0.14),
+                  cy + std::sin(a) * (r * 0.14));
+    cairo_line_to(cr, cx + std::cos(a) * (r * 0.94),
+                  cy + std::sin(a) * (r * 0.94));
+    cairo_stroke(cr);
+  } else if (model == kRed || model == kClean) {
+    // Focusrite Red / Logic Red Comp: machined aluminum knob with a raised
+    // diametric pinch bar running all the way across the cap and a white
+    // indicator slot on the active end.
+    cairo_pattern_t* skirt = cairo_pattern_create_linear(
+        cx - r, cy - r, cx + r, cy + r);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.0, 0.36, 0.34, 0.32);
+    cairo_pattern_add_color_stop_rgb(skirt, 1.0, 0.12, 0.10, 0.10);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, skirt);
+    cairo_fill(cr);
+    cairo_pattern_destroy(skirt);
+
+    const double capR = r * 0.86;
+    cairo_pattern_t* cap = cairo_pattern_create_linear(
+        cx - capR, cy - capR, cx + capR, cy + capR);
+    cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.95, 0.94, 0.90);
+    cairo_pattern_add_color_stop_rgb(cap, 0.45, 0.72, 0.70, 0.66);
+    cairo_pattern_add_color_stop_rgb(cap, 0.55, 0.88, 0.86, 0.82);
+    cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.46, 0.44, 0.41);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+    cairo_set_source_rgba(cr, 0.08, 0.07, 0.06, 0.75);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Raised diametric pinch bar across the full diameter of the cap.
+    cairo_save(cr);
+    cairo_translate(cr, cx, cy);
+    cairo_rotate(cr, a);
+    const double barHalfW = r * 0.20;
+    const double barLen = capR * 0.96;
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.38);
+    roundRect(cr, -barLen, -barHalfW + 1.5, barLen * 2.0, barHalfW * 2.0, 3.0);
+    cairo_fill(cr);
+
+    cairo_pattern_t* bar =
+        cairo_pattern_create_linear(0, -barHalfW, 0, barHalfW);
+    cairo_pattern_add_color_stop_rgb(bar, 0.0, 0.96, 0.95, 0.92);
+    cairo_pattern_add_color_stop_rgb(bar, 0.48, 0.64, 0.61, 0.56);
+    cairo_pattern_add_color_stop_rgb(bar, 0.52, 0.42, 0.39, 0.35);
+    cairo_pattern_add_color_stop_rgb(bar, 1.0, 0.74, 0.72, 0.68);
+    roundRect(cr, -barLen, -barHalfW, barLen * 2.0, barHalfW * 2.0, 3.0);
+    cairo_set_source(cr, bar);
+    cairo_fill_preserve(cr);
+    cairo_pattern_destroy(bar);
+    cairo_set_source_rgba(cr, 0.14, 0.12, 0.10, 0.80);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+
+    // Bright white indicator line on the nose of the bar.
+    cairo_set_source_rgb(cr, 0.99, 0.98, 0.95);
+    cairo_set_line_width(cr, 2.2);
+    cairo_move_to(cr, r * 0.18, 0.0);
+    cairo_line_to(cr, barLen - 1.5, 0.0);
+    cairo_stroke(cr);
+    cairo_restore(cr);
+  } else if (model == kMolot) {
+    // Molot: heavy dark ebonite/bakelite military knob with a tapered raised
+    // pointer blade and a cream tip stripe.
+    cairo_pattern_t* base = cairo_pattern_create_radial(
+        cx - r * 0.3, cy - r * 0.35, r * 0.08, cx, cy, r * 1.08);
+    cairo_pattern_add_color_stop_rgb(base, 0.0, 0.26, 0.27, 0.23);
+    cairo_pattern_add_color_stop_rgb(base, 0.65, 0.10, 0.10, 0.09);
+    cairo_pattern_add_color_stop_rgb(base, 1.0, 0.03, 0.03, 0.03);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, base);
+    cairo_fill(cr);
+    cairo_pattern_destroy(base);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.85);
+    cairo_set_line_width(cr, 1.2);
+    cairo_arc(cr, cx, cy, r - 0.5, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Inner recessed dish.
+    cairo_set_source_rgba(cr, 0.06, 0.06, 0.05, 0.90);
+    cairo_arc(cr, cx, cy, r * 0.72, 0, 2 * kPi);
+    cairo_fill(cr);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10);
+    cairo_set_line_width(cr, 0.9);
+    cairo_arc(cr, cx, cy, r * 0.72, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Tapered military pointer blade across the knob.
+    cairo_save(cr);
+    cairo_translate(cr, cx, cy);
+    cairo_rotate(cr, a);
+    cairo_pattern_t* blade =
+        cairo_pattern_create_linear(0, -r * 0.24, 0, r * 0.24);
+    cairo_pattern_add_color_stop_rgb(blade, 0.0, 0.32, 0.33, 0.29);
+    cairo_pattern_add_color_stop_rgb(blade, 0.5, 0.14, 0.14, 0.12);
+    cairo_pattern_add_color_stop_rgb(blade, 1.0, 0.05, 0.05, 0.04);
+    cairo_move_to(cr, r * 0.98, -r * 0.08);
+    cairo_line_to(cr, r * 0.98, r * 0.08);
+    cairo_line_to(cr, -r * 0.55, r * 0.22);
+    cairo_line_to(cr, -r * 0.55, -r * 0.22);
+    cairo_close_path(cr);
+    cairo_set_source(cr, blade);
+    cairo_fill_preserve(cr);
+    cairo_pattern_destroy(blade);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.85);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+
+    // Cream pointer line along the nose of the blade.
+    setRgb(cr, skin.knobIndicator);
+    cairo_set_line_width(cr, 2.1);
+    cairo_move_to(cr, r * 0.18, 0.0);
+    cairo_line_to(cr, r * 0.94, 0.0);
+    cairo_stroke(cr);
+    cairo_restore(cr);
+  } else {
+    // Easy (Smash & Grab): black notched gear skirt, bright spun-silver cap,
+    // and a dark indicator dot near the outer edge of the silver cap.
+    cairo_pattern_t* skirt = cairo_pattern_create_radial(
+        cx - r * 0.25, cy - r * 0.30, r * 0.1, cx, cy, r * 1.08);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.0, 0.24, 0.26, 0.28);
+    cairo_pattern_add_color_stop_rgb(skirt, 0.7, 0.07, 0.08, 0.10);
+    cairo_pattern_add_color_stop_rgb(skirt, 1.0, 0.02, 0.02, 0.03);
+    cairo_arc(cr, cx, cy, r, 0, 2 * kPi);
+    cairo_set_source(cr, skirt);
+    cairo_fill(cr);
+    cairo_pattern_destroy(skirt);
+
+    for (int k = 0; k < 20; ++k) {
+      const double ka = a + k * (2.0 * kPi / 20.0);
+      cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.14);
+      cairo_set_line_width(cr, 1.3);
+      cairo_move_to(cr, cx + std::cos(ka) * (r * 0.74),
+                    cy + std::sin(ka) * (r * 0.74));
+      cairo_line_to(cr, cx + std::cos(ka) * (r * 0.98),
+                    cy + std::sin(ka) * (r * 0.98));
+      cairo_stroke(cr);
+    }
+
+    const double capR = r * 0.74;
+    cairo_pattern_t* cap = cairo_pattern_create_linear(
+        cx - capR, cy - capR, cx + capR, cy + capR);
+    cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.96, 0.97, 0.98);
+    cairo_pattern_add_color_stop_rgb(cap, 0.46, 0.74, 0.76, 0.78);
+    cairo_pattern_add_color_stop_rgb(cap, 0.54, 0.92, 0.94, 0.95);
+    cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.52, 0.55, 0.58);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+    cairo_set_source_rgba(cr, 0.08, 0.10, 0.12, 0.75);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, cy, capR, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Dark indicator dot + short notch on the spun-silver cap.
+    const double dx = cx + std::cos(a) * (capR * 0.68);
+    const double dy = cy + std::sin(a) * (capR * 0.68);
+    cairo_set_source_rgb(cr, 0.10, 0.12, 0.14);
+    cairo_arc(cr, dx, dy, std::max(2.2, r * 0.09), 0, 2 * kPi);
+    cairo_fill(cr);
+  }
 
   const double labelY = w.labelBelow ? cy + r * 1.44 + 20 : cy - r * 1.44 - 18;
   text(cr, w.label, cx, labelY, 11, 1, skin.legend.r, skin.legend.g, skin.legend.b);
@@ -2378,12 +2959,105 @@ void Panel::drawKnob(cairo_t* cr, const Widget& w, double value, int model) cons
 
 void Panel::drawButton(cairo_t* cr, const Widget& w, bool lit, int model) const {
   const Skin skin = skinFor(model);
-  const Rgb base = lit ? skin.btnOn : skin.btnOff;
 
-  // Flat with a hairline border: reads as a control, not a plastic key.
+  if (isLimiter76(model)) {
+    // 1176-style mechanical push-button bank: dark recessed well, 3D beveled
+    // rectangular keycap that depresses inward when latched, with the ratio
+    // legend printed cleanly.
+    roundRect(cr, w.x - 2.0, w.y - 1.5, w.w + 4.0, w.h + 3.0, 2.5);
+    cairo_set_source_rgba(cr, 0.02, 0.02, 0.02, 0.88);
+    cairo_fill(cr);
+
+    const double inset = lit ? 1.5 : 0.0;
+    const double kx = w.x + inset * 0.5;
+    const double ky = w.y + inset;
+    const double kw = w.w - inset;
+    const double kh = w.h - inset;
+    cairo_pattern_t* key = cairo_pattern_create_linear(0, ky, 0, ky + kh);
+    if (lit) {
+      cairo_pattern_add_color_stop_rgb(key, 0.0, 0.95, 0.94, 0.90);
+      cairo_pattern_add_color_stop_rgb(key, 0.5, 0.84, 0.83, 0.78);
+      cairo_pattern_add_color_stop_rgb(key, 1.0, 0.68, 0.67, 0.62);
+    } else {
+      cairo_pattern_add_color_stop_rgb(key, 0.0, 0.24, 0.24, 0.25);
+      cairo_pattern_add_color_stop_rgb(key, 0.5, 0.13, 0.13, 0.14);
+      cairo_pattern_add_color_stop_rgb(key, 1.0, 0.06, 0.06, 0.07);
+    }
+    roundRect(cr, kx, ky, kw, kh, 2.0);
+    cairo_set_source(cr, key);
+    cairo_fill(cr);
+    cairo_pattern_destroy(key);
+
+    // Side bevel highlights on the mechanical keycap.
+    cairo_set_line_width(cr, 1.0);
+    setRgb(cr, {1.0, 1.0, 1.0}, lit ? 0.55 : 0.18);
+    roundRect(cr, kx + 0.5, ky + 0.5, kw - 1.0, kh - 1.0, 1.5);
+    cairo_stroke(cr);
+
+    const Rgb tc = lit ? Rgb{0.06, 0.06, 0.06} : Rgb{0.88, 0.88, 0.86};
+    text(cr, w.label, kx + kw * 0.5, ky + kh * 0.5 + 4.0, 11.5, 1, tc.r, tc.g,
+         tc.b);
+    return;
+  }
+
+  if (model == kXpress) {
+    // Distressor-style grey tactile push-cap with a round LED indicator dot
+    // (blue for NUKE, warm red/amber for the other ratios and distortion modes).
+    roundRect(cr, w.x - 1.0, w.y - 1.0, w.w + 2.0, w.h + 2.0, 3.5);
+    cairo_set_source_rgba(cr, 0.02, 0.02, 0.03, 0.80);
+    cairo_fill(cr);
+
+    cairo_pattern_t* cap = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
+    if (lit) {
+      cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.42, 0.44, 0.47);
+      cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.24, 0.25, 0.27);
+    } else {
+      cairo_pattern_add_color_stop_rgb(cap, 0.0, 0.20, 0.21, 0.22);
+      cairo_pattern_add_color_stop_rgb(cap, 1.0, 0.11, 0.11, 0.12);
+    }
+    roundRect(cr, w.x, w.y, w.w, w.h, 3.0);
+    cairo_set_source(cr, cap);
+    cairo_fill(cr);
+    cairo_pattern_destroy(cap);
+
+    cairo_set_line_width(cr, 1.0);
+    setRgb(cr, {1.0, 1.0, 1.0}, lit ? 0.35 : 0.12);
+    roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0, 2.5);
+    cairo_stroke(cr);
+
+    // Status LED dot on the left of the cap.
+    const bool nuke = std::strcmp(w.label, "NUKE") == 0;
+    const Rgb ledCol =
+        nuke ? Rgb{0.28, 0.78, 1.0}
+             : (w.param == P_DISTORTION ? Rgb{0.98, 0.32, 0.22}
+                                        : Rgb{0.98, 0.72, 0.20});
+    const double lx = w.x + 7.5;
+    const double ly = w.y + w.h * 0.5;
+    if (lit) {
+      setRgb(cr, ledCol, 0.38);
+      cairo_arc(cr, lx, ly, 4.8, 0, 2 * kPi);
+      cairo_fill(cr);
+      setRgb(cr, ledCol, 1.0);
+    } else {
+      setRgb(cr, ledCol, 0.22);
+    }
+    cairo_arc(cr, lx, ly, 2.4, 0, 2 * kPi);
+    cairo_fill(cr);
+
+    const Rgb tc = lit ? Rgb{0.98, 0.98, 0.96} : Rgb{0.72, 0.74, 0.76};
+    text(cr, w.label, w.x + w.w * 0.5 + 3.5, w.y + w.h * 0.5 + 3.8, 10.0, 1,
+         tc.r, tc.g, tc.b);
+    return;
+  }
+
+  const Rgb base = lit ? skin.btnOn : skin.btnOff;
+  roundRect(cr, w.x - 1.0, w.y - 1.0, w.w + 2.0, w.h + 2.0, 4.0);
+  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.50);
+  cairo_fill(cr);
+
   cairo_pattern_t* pat = cairo_pattern_create_linear(0, w.y, 0, w.y + w.h);
-  const Rgb hi = mix(base, {1, 1, 1}, lit ? 0.10 : 0.07);
-  const Rgb lo = mix(base, {0, 0, 0}, 0.10);
+  const Rgb hi = mix(base, {1, 1, 1}, lit ? 0.18 : 0.08);
+  const Rgb lo = mix(base, {0, 0, 0}, 0.16);
   cairo_pattern_add_color_stop_rgb(pat, 0.0, hi.r, hi.g, hi.b);
   cairo_pattern_add_color_stop_rgb(pat, 1.0, lo.r, lo.g, lo.b);
   roundRect(cr, w.x, w.y, w.w, w.h, 3);
@@ -2391,26 +3065,181 @@ void Panel::drawButton(cairo_t* cr, const Widget& w, bool lit, int model) const 
   cairo_fill(cr);
   cairo_pattern_destroy(pat);
 
-  setRgb(cr, mix(base, lit ? Rgb{1, 1, 1} : Rgb{0, 0, 0}, 0.35), 0.9);
+  setRgb(cr, {1.0, 1.0, 1.0}, lit ? 0.40 : 0.15);
   cairo_set_line_width(cr, 1.0);
   roundRect(cr, w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1, 3);
   cairo_stroke(cr);
 
   const Rgb tc = lit ? skin.btnTextOn : skin.btnText;
-  text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 4, 11.5, 1, tc.r, tc.g, tc.b);
+  text(cr, w.label, w.x + w.w * 0.5, w.y + w.h * 0.5 + 4, 11.5, 1, tc.r, tc.g,
+       tc.b);
 }
 
 void Panel::drawToggle(cairo_t* cr, const Widget& w, bool on, int model) const {
   const Skin skin = skinFor(model);
-  roundRect(cr, w.x - w.w * 0.5, w.y, w.w, w.h, 4);
-  setRgb(cr, mix(skin.knobSkirt, {0, 0, 0}, 0.3));
-  cairo_fill(cr);
-  const double leverY = on ? w.y + 12 : w.y + w.h - 12;
-  cairo_arc(cr, w.x, leverY, 8, 0, 2 * kPi);
-  setRgb(cr, skin.knobCap);
-  cairo_fill(cr);
-  text(cr, w.buttonText[0], w.x, w.y - 8, 12, 1, skin.legend.r, skin.legend.g, skin.legend.b);
-  text(cr, w.buttonText[1], w.x, w.y + w.h + 18, 12, 1, skin.legend.r, skin.legend.g, skin.legend.b);
+  const double cx = w.x;
+  const double cy = w.y + w.h * 0.5;
+
+  if (model == kEasy) {
+    // Smash & Grab pill-slot slide switch: dark recessed vertical stadium
+    // slot with a spun-silver circular slider puck that glides between top
+    // and bottom.
+    roundRect(cr, cx - w.w * 0.5, w.y, w.w, w.h, w.w * 0.5);
+    cairo_set_source_rgba(cr, 0.03, 0.08, 0.10, 0.92);
+    cairo_fill(cr);
+    cairo_set_line_width(cr, 1.2);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.22);
+    roundRect(cr, cx - w.w * 0.5 + 0.5, w.y + 0.5, w.w - 1.0, w.h - 1.0,
+              (w.w - 1.0) * 0.5);
+    cairo_stroke(cr);
+
+    const double puckY = on ? (w.y + 14.0) : (w.y + w.h - 14.0);
+    const double pr = 10.5;
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
+    cairo_arc(cr, cx + 0.6, puckY + 1.4, pr, 0, 2 * kPi);
+    cairo_fill(cr);
+
+    cairo_pattern_t* puck = cairo_pattern_create_linear(
+        cx - pr, puckY - pr, cx + pr, puckY + pr);
+    cairo_pattern_add_color_stop_rgb(puck, 0.0, 0.96, 0.97, 0.98);
+    cairo_pattern_add_color_stop_rgb(puck, 0.5, 0.72, 0.75, 0.78);
+    cairo_pattern_add_color_stop_rgb(puck, 1.0, 0.48, 0.51, 0.54);
+    cairo_arc(cr, cx, puckY, pr, 0, 2 * kPi);
+    cairo_set_source(cr, puck);
+    cairo_fill(cr);
+    cairo_pattern_destroy(puck);
+    cairo_set_source_rgba(cr, 0.08, 0.12, 0.15, 0.80);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, puckY, pr, 0, 2 * kPi);
+    cairo_stroke(cr);
+  } else if (model == kRed) {
+    // Focusrite Red / Logic Red Comp: two stacked round illuminated push-buttons
+    // (top = AUTO, bottom = MAN) inside the toggle hit box.
+    const double rBtn = 10.5;
+    const double yTop = w.y + 14.0;
+    const double yBot = w.y + w.h - 14.0;
+    const double ys[2] = {yTop, yBot};
+    const bool litState[2] = {on, !on};
+    for (int i = 0; i < 2; ++i) {
+      const double by = ys[i];
+      const bool active = litState[i];
+      cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.55);
+      cairo_arc(cr, cx, by + 1.0, rBtn + 1.5, 0, 2 * kPi);
+      cairo_fill(cr);
+      if (active) {
+        cairo_set_source_rgba(cr, 1.0, 0.25, 0.15, 0.32);
+        cairo_arc(cr, cx, by, rBtn + 3.5, 0, 2 * kPi);
+        cairo_fill(cr);
+      }
+      cairo_pattern_t* bp = cairo_pattern_create_radial(
+          cx - 3.0, by - 3.5, 1.0, cx, by, rBtn);
+      if (active) {
+        cairo_pattern_add_color_stop_rgb(bp, 0.0, 1.0, 0.62, 0.42);
+        cairo_pattern_add_color_stop_rgb(bp, 0.55, 0.92, 0.20, 0.14);
+        cairo_pattern_add_color_stop_rgb(bp, 1.0, 0.48, 0.06, 0.05);
+      } else {
+        cairo_pattern_add_color_stop_rgb(bp, 0.0, 0.42, 0.14, 0.13);
+        cairo_pattern_add_color_stop_rgb(bp, 1.0, 0.18, 0.05, 0.05);
+      }
+      cairo_arc(cr, cx, by, rBtn, 0, 2 * kPi);
+      cairo_set_source(cr, bp);
+      cairo_fill(cr);
+      cairo_pattern_destroy(bp);
+      cairo_set_line_width(cr, 1.1);
+      cairo_set_source_rgba(cr, 0.10, 0.03, 0.03, 0.90);
+      cairo_arc(cr, cx, by, rBtn, 0, 2 * kPi);
+      cairo_stroke(cr);
+    }
+  } else {
+    // Classic 3D chrome bat-handle toggle switch with hex mounting nut and
+    // washer (2A, 3A, VCA, Molot).
+    const double nutR = 12.5;
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
+    cairo_arc(cr, cx + 0.6, cy + 1.4, nutR + 1.2, 0, 2 * kPi);
+    cairo_fill(cr);
+
+    // Outer chrome washer.
+    cairo_pattern_t* washer = cairo_pattern_create_linear(
+        cx - nutR, cy - nutR, cx + nutR, cy + nutR);
+    cairo_pattern_add_color_stop_rgb(washer, 0.0, 0.88, 0.89, 0.90);
+    cairo_pattern_add_color_stop_rgb(washer, 0.5, 0.52, 0.54, 0.56);
+    cairo_pattern_add_color_stop_rgb(washer, 1.0, 0.24, 0.25, 0.27);
+    cairo_arc(cr, cx, cy, nutR, 0, 2 * kPi);
+    cairo_set_source(cr, washer);
+    cairo_fill(cr);
+    cairo_pattern_destroy(washer);
+    cairo_set_source_rgba(cr, 0.05, 0.05, 0.06, 0.80);
+    cairo_set_line_width(cr, 1.0);
+    cairo_arc(cr, cx, cy, nutR, 0, 2 * kPi);
+    cairo_stroke(cr);
+
+    // Hexagonal mounting nut.
+    const double hexR = 9.2;
+    cairo_new_path(cr);
+    for (int i = 0; i < 6; ++i) {
+      const double ha = (i * 60.0 + 30.0) * kPi / 180.0;
+      const double hx = cx + std::cos(ha) * hexR;
+      const double hy = cy + std::sin(ha) * hexR;
+      if (i == 0) {
+        cairo_move_to(cr, hx, hy);
+      } else {
+        cairo_line_to(cr, hx, hy);
+      }
+    }
+    cairo_close_path(cr);
+    cairo_pattern_t* hex = cairo_pattern_create_linear(
+        cx - hexR, cy - hexR, cx + hexR, cy + hexR);
+    cairo_pattern_add_color_stop_rgb(hex, 0.0, 0.95, 0.96, 0.97);
+    cairo_pattern_add_color_stop_rgb(hex, 0.5, 0.62, 0.64, 0.66);
+    cairo_pattern_add_color_stop_rgb(hex, 1.0, 0.30, 0.31, 0.33);
+    cairo_set_source(cr, hex);
+    cairo_fill_preserve(cr);
+    cairo_pattern_destroy(hex);
+    cairo_set_source_rgba(cr, 0.08, 0.08, 0.09, 0.85);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+
+    // Dark bushing well in the center.
+    cairo_set_source_rgb(cr, 0.08, 0.08, 0.09);
+    cairo_arc(cr, cx, cy, 4.8, 0, 2 * kPi);
+    cairo_fill(cr);
+
+    // 3D tapered chrome bat lever pointing up (on) or down (off).
+    const double tipY = on ? (w.y + 8.0) : (w.y + w.h - 8.0);
+    cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
+    cairo_set_line_width(cr, 6.4);
+    cairo_move_to(cr, cx + 0.8, cy + 1.2);
+    cairo_line_to(cr, cx + 0.8, tipY + 1.2);
+    cairo_stroke(cr);
+
+    cairo_pattern_t* bat =
+        cairo_pattern_create_linear(cx - 4.0, cy, cx + 4.0, cy);
+    cairo_pattern_add_color_stop_rgb(bat, 0.0, 0.45, 0.47, 0.50);
+    cairo_pattern_add_color_stop_rgb(bat, 0.42, 0.98, 0.99, 1.0);
+    cairo_pattern_add_color_stop_rgb(bat, 1.0, 0.28, 0.30, 0.32);
+    cairo_set_source(cr, bat);
+    cairo_set_line_width(cr, 5.2);
+    cairo_move_to(cr, cx, cy);
+    cairo_line_to(cr, cx, tipY);
+    cairo_stroke(cr);
+    cairo_pattern_destroy(bat);
+
+    // Rounded chrome ball tip on the bat handle.
+    cairo_pattern_t* tip = cairo_pattern_create_radial(
+        cx - 1.5, tipY - 1.5, 0.5, cx, tipY, 4.2);
+    cairo_pattern_add_color_stop_rgb(tip, 0.0, 1.0, 1.0, 1.0);
+    cairo_pattern_add_color_stop_rgb(tip, 0.65, 0.78, 0.80, 0.82);
+    cairo_pattern_add_color_stop_rgb(tip, 1.0, 0.32, 0.34, 0.36);
+    cairo_arc(cr, cx, tipY, 3.8, 0, 2 * kPi);
+    cairo_set_source(cr, tip);
+    cairo_fill(cr);
+    cairo_pattern_destroy(tip);
+  }
+
+  text(cr, w.buttonText[0], cx, w.y - 8, 11.5, 1, skin.legend.r, skin.legend.g,
+       skin.legend.b);
+  text(cr, w.buttonText[1], cx, w.y + w.h + 17, 11.5, 1, skin.legend.r,
+       skin.legend.g, skin.legend.b);
 }
 
 // ---------------------------------------------------------------------------

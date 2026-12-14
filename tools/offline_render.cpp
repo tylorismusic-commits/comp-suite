@@ -116,6 +116,7 @@ int main(int argc, char** argv) {
     else if (key == "limiter") c.limiterOn = v > 0.5f;
     else if (key == "limitthresh") c.limitThreshold = v;
     else if (key == "enabled") c.enabled = v > 0.5f;
+    else if (key == "oversample") c.oversample = v;
   }
 
   comp::Engine engine;
