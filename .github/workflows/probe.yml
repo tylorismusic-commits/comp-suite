@@ -1,0 +1,12 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    steps:
+      - name: Probe
+        run: |
+          uname -m
+          brew list --versions | grep -Ei 'cairo|freetype|lv2|lilv|dylibbundler|cmake|pkg|meson|python|brotli|png' || true
+          which brew cmake pkg-config
+          pkg-config --modversion cairo freetype2 lv2 2>&1 || true
