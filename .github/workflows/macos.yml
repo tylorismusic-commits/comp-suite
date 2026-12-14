@@ -140,7 +140,7 @@ jobs:
   macos_intel:
     name: macOS x86_64
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
 
@@ -150,6 +150,12 @@ jobs:
           submodules: recursive
 
       - name: Toolchain
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_UPGRADE: 1
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+          HOMEBREW_NO_ANALYTICS: 1
         run: |
           brew install cmake pkg-config cairo freetype lv2 lilv dylibbundler
           pkg-config --modversion cairo lv2
