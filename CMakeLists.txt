@@ -49,7 +49,9 @@ function(suite_hide_symbols target)
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN YES)
 endfunction()
-pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
+if(NOT APPLE)
+  pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
+endif()
 pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
 pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
 # The editor hosts are X11 today.  macOS builds the portable subset (DSP,
@@ -336,6 +338,7 @@ pkg_check_modules(LILV QUIET IMPORTED_TARGET lilv-0)
 
 set(LV2_BUNDLE_DIR "${CMAKE_BINARY_DIR}/lv2/comp-suite.lv2")
 
+if(NOT APPLE)
 add_library(comp_suite_lv2 MODULE src/comp_suite_lv2.cpp)
 target_include_directories(comp_suite_lv2 PRIVATE "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(comp_suite_lv2 PRIVATE PkgConfig::LV2)
@@ -344,6 +347,7 @@ set_target_properties(comp_suite_lv2 PROPERTIES
   PREFIX ""
   OUTPUT_NAME "comp_suite"
   LIBRARY_OUTPUT_DIRECTORY "${LV2_BUNDLE_DIR}")
+endif()
 
 if(SUITE_X11)
 add_library(comp_suite_lv2_ui MODULE src/ui/lv2_ui.cpp ${COMP_UI_SOURCES})
@@ -382,7 +386,9 @@ add_custom_target(dist
   COMMENT "Packing comp-suite-${PROJECT_VERSION}")
 endif()  # SUITE_X11
 
-install(TARGETS comp_suite_lv2 LIBRARY DESTINATION "${LV2_DIR}/comp-suite.lv2")
+if(NOT APPLE)
+  install(TARGETS comp_suite_lv2 LIBRARY DESTINATION "${LV2_DIR}/comp-suite.lv2")
+endif()
 if(SUITE_X11)
   install(TARGETS comp_suite_lv2_ui
           LIBRARY DESTINATION "${LV2_DIR}/comp-suite.lv2")
