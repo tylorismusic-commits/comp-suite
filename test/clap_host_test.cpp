@@ -9,6 +9,8 @@
 #include <string>
 
 #include "params.hpp"
+#include "clap/embedded_layout.hpp"
+#include "clap/reaper_embed.hpp"
 #include <dlfcn.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -42,6 +44,24 @@ constexpr uint32_t kFrames = 512;
 struct HostEvents {
   std::vector<clap_event_param_value_t> inputs;
   std::vector<clap_event_param_value_t> outputs;
+};
+
+struct FakeBitmap : reaper::IBitmap {
+  int w = 0;
+  int h = 0;
+  std::vector<unsigned int> pixels;
+  FakeBitmap(int width, int height)
+      : w(width), h(height), pixels(static_cast<size_t>(w) * h, 0u) {}
+  unsigned int* getBits() override { return pixels.data(); }
+  int getWidth() override { return w; }
+  int getHeight() override { return h; }
+  int getRowSpan() override { return w; }
+  bool resize(int nw, int nh) override {
+    w = nw;
+    h = nh;
+    pixels.assign(static_cast<size_t>(w) * h, 0u);
+    return true;
+  }
 };
 
 uint32_t inSize(const clap_input_events_t* list) {
@@ -624,6 +644,144 @@ int main(int argc, char** argv) {
           }
         }
         check(ok, "mono buffers process without crashing");
+      }
+
+      // REAPER embedded TCP/MCP strip: paint into a LICE-like bitmap, drag a
+      // model-specific control, check model-dependent layout, and double-click
+      // the strip to open the floating editor window.
+      const auto* embed = static_cast<const reaper::EmbedUI*>(
+          plugin->get_extension(plugin, reaper::kExtensionId));
+      check(embed != nullptr, "REAPER embedded UI extension");
+      if (embed) {
+        check(embed->inline_editor(plugin, reaper::WM_IS_SUPPORTED, nullptr,
+                                   nullptr) == 1,
+              "embedded UI supported");
+        check(embed->inline_editor(plugin, reaper::WM_NOBORDER, nullptr,
+                                   nullptr) == 1,
+              "embedded UI borderless");
+        reaper::SizeHints hints{};
+        hints.flags = 2;  // MCP context
+        check(embed->inline_editor(plugin, reaper::WM_GETMINMAXINFO, nullptr,
+                                   &hints) == 1,
+              "embedded UI size hints");
+        check(hints.preferred_aspect > 0 && hints.preferred_aspect <= 32768 &&
+                  hints.min_width <= 72 && hints.min_height <= 64,
+              "embedded UI size hints request a tall strip with small minimums");
+
+        const auto listLayout = comp::embed::buildLayout(85.0, 170.0, 0);
+        check(listLayout.listMode && listLayout.height > 170.0,
+              "narrow embedded strip uses a scrollable single-column layout");
+        const auto gridLayout = comp::embed::buildLayout(260.0, 560.0, 0);
+        check(!gridLayout.listMode,
+              "wide embedded strip uses the compact grid layout");
+        auto hasParam = [](const comp::embed::Layout& layout, uint32_t id) {
+          for (const auto& cell : layout.cells) {
+            if (cell.param == id) return true;
+          }
+          return false;
+        };
+        check(hasParam(gridLayout, comp::P_INPUT) &&
+                  hasParam(gridLayout, comp::P_MAKEUP),
+              "76Blue embedded grid lays out its model controls");
+        const auto easyLayout = comp::embed::buildLayout(260.0, 560.0, 9);
+        const auto vcaLayout = comp::embed::buildLayout(260.0, 560.0, 5);
+        check(hasParam(easyLayout, comp::P_BEEF) &&
+                  hasParam(easyLayout, comp::P_EASY_MODE) &&
+                  !hasParam(easyLayout, comp::P_VCA_LINK),
+              "Easy embedded layout swaps in the Easy controls");
+        check(hasParam(vcaLayout, comp::P_VCA_LINK) &&
+                  hasParam(vcaLayout, comp::P_VCA_AUTO) &&
+                  !hasParam(vcaLayout, comp::P_BEEF),
+              "VCA embedded layout swaps in the VCA controls");
+
+        FakeBitmap bitmap(260, 560);
+        reaper::DrawInfo draw{};
+        draw.context = 2;  // MCP
+        draw.dpi = 256;
+        draw.width = bitmap.w;
+        draw.height = bitmap.h;
+        selectModel(0.0);  // 76Blue
+        check(embed->inline_editor(plugin, reaper::WM_PAINT, &bitmap, &draw) == 1,
+              "embedded UI paints");
+        unsigned long long checksum = 0;
+        for (unsigned int v : bitmap.pixels) {
+          checksum += v;
+        }
+        check(checksum != 0, "embedded UI bitmap has content");
+
+        const comp::embed::Cell* inputCell = nullptr;
+        for (const auto& cell : gridLayout.cells) {
+          if (cell.param == comp::P_INPUT) {
+            inputCell = &cell;
+            break;
+          }
+        }
+        check(inputCell != nullptr, "embedded strip lays out 76 INPUT");
+        if (inputCell != nullptr) {
+          const double before = paramValue(comp::P_INPUT);
+          draw.mouse_x = static_cast<int>(inputCell->x + inputCell->w * 0.5);
+          draw.mouse_y = static_cast<int>(inputCell->y + inputCell->h * 0.5);
+          embed->inline_editor(plugin, reaper::WM_LBUTTONDOWN, nullptr, &draw);
+          draw.mouse_y -= 50;
+          embed->inline_editor(plugin, reaper::WM_MOUSEMOVE, nullptr, &draw);
+          embed->inline_editor(plugin, reaper::WM_LBUTTONUP, nullptr, &draw);
+          const double after = paramValue(comp::P_INPUT);
+          std::printf("  embedded 76 INPUT %.2f -> %.2f\n", before, after);
+          check(after > before + 0.05, "embedded drag moves 76 INPUT");
+        }
+
+        // Repaint Easy through the embedded UI after changing model, then
+        // check the model-specific pixels really changed.
+        selectModel(9.0);
+        FakeBitmap easyBitmap(260, 560);
+        reaper::DrawInfo easyDraw = draw;
+        easyDraw.mouse_x = 0;
+        easyDraw.mouse_y = 0;
+        check(embed->inline_editor(plugin, reaper::WM_PAINT, &easyBitmap,
+                                   &easyDraw) == 1,
+              "embedded UI repaints after model change");
+        check(easyBitmap.pixels != bitmap.pixels,
+              "embedded strip changes with the selected model");
+
+        // Two plain button-downs at the header open the floating editor via
+        // the wrapper's timing detection (REAPER may not send DBLCLK).
+        auto countTopLevelCompSuite = [&]() {
+          int count = 0;
+          Window root = DefaultRootWindow(dpy);
+          Window rootRet = 0, parentRet = 0, *kids = nullptr;
+          unsigned n = 0;
+          if (XQueryTree(dpy, root, &rootRet, &parentRet, &kids, &n)) {
+            for (unsigned i = 0; i < n; ++i) {
+              char* name = nullptr;
+              if (XFetchName(dpy, kids[i], &name) && name) {
+                if (std::strcmp(name, "Comp Suite") == 0) {
+                  XWindowAttributes a;
+                  if (XGetWindowAttributes(dpy, kids[i], &a) &&
+                      a.map_state == IsViewable) {
+                    ++count;
+                  }
+                }
+                XFree(name);
+              }
+            }
+            if (kids) XFree(kids);
+          }
+          return count;
+        };
+        draw.mouse_x = 130;
+        draw.mouse_y = 12;
+        embed->inline_editor(plugin, reaper::WM_LBUTTONDOWN, nullptr, &draw);
+        embed->inline_editor(plugin, reaper::WM_LBUTTONDOWN, nullptr, &draw);
+        bool popupOpen = false;
+        for (int i = 0; i < 30; ++i) {
+          XFlush(dpy);
+          if (countTopLevelCompSuite() > 0) {
+            popupOpen = true;
+            break;
+          }
+          std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        check(popupOpen, "double-clicking embedded strip opens floating editor");
       }
 
       gui->hide(plugin);

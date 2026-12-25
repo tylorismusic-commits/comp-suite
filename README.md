@@ -1,6 +1,6 @@
 # Comp Suite
 
-**Version 1.4.0** · GPL-3.0-or-later · [Releases](https://github.com/tylorismusic-commits/comp-suite/releases)
+**Version 1.4.1** · GPL-3.0-or-later · [Releases](https://github.com/tylorismusic-commits/comp-suite/releases)
 
 Ten compressor models in one CLAP and LV2 plugin for Linux. The goal is a
 single plugin that covers a whole mix: transparent digital control, classic
@@ -95,6 +95,29 @@ intensity, and link plus parallel mix behave as on the other models.
   import.
 - **Ardour integration** — gain reduction in the mixer strip through the
   Harrison inline-display extension.
+- **REAPER embedded mixer UI** — the CLAP also provides a dedicated vertical
+  compressor strip in the MCP and TCP.  It follows the selected model's
+  faceplate colours and swaps in that model's controls automatically.
+
+## REAPER embedded mixer UI
+
+In REAPER, right-click Comp Suite in the FX list (or its title bar) and
+choose **Show embedded UI in MCP** to put a vertical compressor strip inline
+in the mixer; **Show embedded UI in TCP** does the same in the track panel.
+The strip requests a tall embedded slot and fills whatever height REAPER makes
+available.  At normal mixer-strip width it switches to a single-column list
+with large knobs, labels and live values on the right, two-up selector pills,
+and a scrollbar in a right-hand gutter.  Wider embedded areas (140 px+) switch
+to the compact multi-column grid.
+
+The faceplate, knob caps, buttons and fader colours follow the selected
+compressor model, and the model section changes with it just like the main
+panel.  GLOBAL carries power, model, auto make-up, true peak, side-chain
+source, limiter, stereo mode and oversampling; OUTPUT carries the limiter
+threshold knob, output fader and live stereo level and gain-reduction meters.
+Drag knobs or the fader and use the mouse wheel to adjust/scroll.  Double-click
+anywhere on the embedded strip to open the full editor in a floating window.
+Typed right-click entry remains editor-only.
 
 ## Typed values
 

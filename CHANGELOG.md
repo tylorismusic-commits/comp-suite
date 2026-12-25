@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.4.1 — 2026-12-25
+
+- REAPER embedded TCP/MCP UI (`cockos.reaper_embedui`): right-click Comp
+  Suite in REAPER's FX list and choose **Show embedded UI in MCP** (or TCP)
+  for a dedicated vertical compressor strip.  The mixer view requests a tall
+  slot and fills whatever height REAPER makes available; at normal mixer width
+  it lays out a single-column list with large knobs, live values, two-up
+  selector pills and a scrollbar, while wider slots use the compact grid.
+  Faceplate, knob, button and fader colours follow the selected compressor
+  model, and the model section swaps in that model's controls just like the
+  main panel.  GLOBAL offers power and global options; OUTPUT carries the
+  limiter threshold knob, output fader and live stereo/GR meters.  Drag, wheel
+  and double-click work inline; double-click anywhere opens the full editor in
+  a floating window.
 
 - Publishes the insert short name (`COMP`) for Suite Control.
 
