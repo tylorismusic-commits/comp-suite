@@ -1041,8 +1041,15 @@ bool pluginActivate(const clap_plugin_t* p, double sampleRate, uint32_t,
                         s->linkSlot.load(std::memory_order_relaxed));
     s->peerRun.store(true, std::memory_order_relaxed);
     s->peerThread = std::thread([s] {
+      int trackTicks = 0;
       while (s->peerRun.load(std::memory_order_relaxed)) {
         if (s->peerRegistered) {
+          if (++trackTicks >= 25) {
+            trackTicks = 0;
+            if (s->host && s->host->request_callback) {
+              s->host->request_callback(s->host);
+            }
+          }
           // Adopt before publishing, so a newer remote value is never
           // overwritten by a stale local one.
           for (uint32_t i = 0; i < P_COUNT; ++i) {
@@ -1234,6 +1241,10 @@ const void* pluginGetExtension(const clap_plugin_t*, const char* id) {
 
 void pluginOnMainThread(const clap_plugin_t* p) {
   Plugin* s = self(p);
+  s->hostTrack = suite::queryHostTrack(s->host);
+  if (s->peerRegistered) {
+    s->peer.setTrackIdentity(s->hostTrack.name, s->hostTrack.key);
+  }
   if (!s->rescanQueued.exchange(false, std::memory_order_relaxed)) {
     return;
   }
